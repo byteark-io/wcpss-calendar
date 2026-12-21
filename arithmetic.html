@@ -9,7 +9,7 @@
   <style>
     body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; color: #0f172a; background-color: #f8fafc; }
     .mono { font-family: 'JetBrains Mono', monospace; }
-    .cell { width: 1.4rem; height: 1.9rem; display: flex; align-items: center; justify-content: center; flex: none; }
+    .cell { width: 1.4rem; height: 1.9rem; display: flex; align-items: center; justify-content: center; flex: none; position: relative; }
     .cell.small { height: 1rem; font-size: 0.7rem; }
     .hl { background-color: #fde68a; border-radius: 0.375rem; }
   </style>
@@ -395,13 +395,13 @@
       const Dn = [];
       for (let k = 0; k <= fs.length; k++) Dn[k] = add(row(w));
       const SLASH = 'background:linear-gradient(to top right,transparent calc(50% - 1px),#94a3b8 50%,transparent calc(50% + 1px));color:#94a3b8';
-      const lines = [{ s: a, carry: [], struck: [] }];
+      const lines = [{ s: a, carry: [], struck: [], end: w }];
       const den = [{ s: b, struck: false }];
       const paintNum = (k) => {
-        const ln = lines[k], end = w;
+        const ln = lines[k], end = ln.end;
         rows[N[k]].cells.fill(null);
         [...ln.s].forEach((ch, i) => {
-          const sup = ln.carry[i] ? `<span style="font-size:0.75rem;color:#64748b;font-weight:600;align-self:flex-start;margin-right:1px;line-height:1.1">${ln.carry[i]}</span>` : '';
+          const sup = ln.carry[i] ? `<span style="position:absolute;left:0;top:0;font-size:0.7rem;color:#64748b;font-weight:600;line-height:1">${ln.carry[i]}</span>` : '';
           put(rows[N[k]], end - ln.s.length + i, sup + (ln.struck[i] ? `<span style="${SLASH}">${ch}</span>` : ch));
         });
       };
@@ -419,7 +419,7 @@
 
       const divideTop = (k, f) => {
         const ln = lines[k], len = ln.s.length, col = (i) => w - len + i, F = BigInt(f);
-        lines[k + 1] = { s: '', carry: [], struck: [] };
+        lines[k + 1] = { s: '', carry: [], struck: [], end: w };
         let r = 0n, started = false, q = '';
         for (let i = 0; i < len; i++) {
           const cur = r * 10n + BigInt(ln.s[i]), dq = cur / F;
@@ -437,6 +437,7 @@
             msg += r ? `, then carry ${r} in front of the ${ln.s[i + 1]} to make ${r}${ln.s[i + 1]}.` : '.';
           } else msg += r ? `. The remainder is ${r}.` : '.';
           lines[k + 1].s = q.replace(/^0+(?=\d)/, '');
+          lines[k + 1].end = col(i) + 1;
           paintNum(k);
           paintNum(k + 1);
           hl.push([N[k + 1], col(i)]);
@@ -447,13 +448,13 @@
       };
 
       fs.forEach((f, k) => {
-        snap(`${lines[k].s} and ${den[k].s} can both be divided by ${f}, so cancel ${f} from both.`, [...numCells(k), ...denCells(k)]);
-        divideTop(k, f);
+        snap(`${den[k].s} and ${lines[k].s} can both be divided by ${f}, so cancel ${f} from both. Start with the divisor.`, [...denCells(k), ...numCells(k)]);
         den[k].struck = true;
         den[k + 1] = { s: String(BigInt(den[k].s) / f), struck: false };
         paintDen(k); paintDen(k + 1);
         rows[Dn[k + 1]].note = `÷ ${f}`;
-        snap(`Now divide the divisor by ${f} too: ${den[k].s} ÷ ${f} = ${den[k + 1].s}.`, [...denCells(k), ...denCells(k + 1)]);
+        snap(`Divide the divisor by ${f}: ${den[k].s} ÷ ${f} = ${den[k + 1].s}. Strike ${den[k].s} and write ${den[k + 1].s} below it. Now divide the dividend by ${f} too.`, [...denCells(k), ...denCells(k + 1)]);
+        divideTop(k, f);
       });
 
       const top = lines[fs.length].s, F = fs.reduce((x, y) => x * y, 1n);
