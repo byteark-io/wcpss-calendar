@@ -395,31 +395,36 @@
       const Dn = [];
       for (let k = 0; k <= fs.length; k++) Dn[k] = add(row(w));
       const SLASH = 'background:linear-gradient(to top right,transparent calc(50% - 1px),#94a3b8 50%,transparent calc(50% + 1px));color:#94a3b8';
-      const lines = [{ s: a, carry: [], struck: [], end: w }];
-      const den = [{ s: b, struck: false }];
+      const lines = [{ s: a, carry: [], struck: [], cell: [...a].map((_, i) => w - n + i), pos: [...a].map((_, i) => w - n + i) }];
+      const den = [{ s: b, struck: false, pos: [...b].map((_, i) => dEnd - b.length + i) }];
       const paintNum = (k) => {
-        const ln = lines[k], end = ln.end;
+        const ln = lines[k];
         rows[N[k]].cells.fill(null);
         [...ln.s].forEach((ch, i) => {
           const sup = ln.carry[i] ? `<span style="position:absolute;left:0;top:0;font-size:0.7rem;color:#64748b;font-weight:600;line-height:1">${ln.carry[i]}</span>` : '';
-          put(rows[N[k]], end - ln.s.length + i, sup + (ln.struck[i] ? `<span style="${SLASH}">${ch}</span>` : ch));
+          put(rows[N[k]], ln.cell[i], sup + (ln.struck[i] ? `<span style="${SLASH}">${ch}</span>` : ch));
+          rows[N[k]].cells[ln.cell[i]].off = ln.pos[i] - ln.cell[i];
         });
       };
       const paintDen = (k) => {
         const dn = den[k];
         rows[Dn[k]].cells.fill(null);
-        [...dn.s].forEach((ch, i) => put(rows[Dn[k]], dEnd - dn.s.length + i, dn.struck ? `<span style="${SLASH}">${ch}</span>` : ch));
+        [...dn.s].forEach((ch, i) => {
+          const c = Math.round(dn.pos[i]);
+          put(rows[Dn[k]], c, dn.struck ? `<span style="${SLASH}">${ch}</span>` : ch);
+          rows[Dn[k]].cells[c].off = dn.pos[i] - c;
+        });
       };
-      const numCells = (k) => span(w, lines[k].s.length).map((c) => [N[k], c]);
-      const denCells = (k) => span(dEnd, den[k].s.length).map((c) => [Dn[k], c]);
+      const numCells = (k) => lines[k].cell.map((c) => [N[k], c]);
+      const denCells = (k) => den[k].pos.map((x) => [Dn[k], Math.round(x)]);
       paintNum(0); paintDen(0);
       rows[N[0]].note = 'dividend';
       rows[Dn[0]].note = 'divisor';
       snap(`Write ${a} ÷ ${b} as a fraction: the dividend on top, the divisor below.`);
 
       const divideTop = (k, f) => {
-        const ln = lines[k], len = ln.s.length, col = (i) => w - len + i, F = BigInt(f);
-        lines[k + 1] = { s: '', carry: [], struck: [], end: w };
+        const ln = lines[k], len = ln.s.length, col = (i) => ln.cell[i], F = BigInt(f);
+        lines[k + 1] = { s: '', carry: [], struck: [], cell: [], pos: [] };
         let r = 0n, started = false, q = '';
         for (let i = 0; i < len; i++) {
           const cur = r * 10n + BigInt(ln.s[i]), dq = cur / F;
@@ -436,8 +441,10 @@
             if (r) hl.push([N[k], col(i + 1)]);
             msg += r ? `, then carry ${r} in front of the ${ln.s[i + 1]} to make ${r}${ln.s[i + 1]}.` : '.';
           } else msg += r ? `. The remainder is ${r}.` : '.';
-          lines[k + 1].s = q.replace(/^0+(?=\d)/, '');
-          lines[k + 1].end = col(i) + 1;
+          const nx = lines[k + 1], grp = ln.pos.slice(from, i + 1);
+          nx.s += String(dq);
+          nx.cell.push(col(i));
+          nx.pos.push(grp.reduce((x, y) => x + y, 0) / grp.length);
           paintNum(k);
           paintNum(k + 1);
           hl.push([N[k + 1], col(i)]);
@@ -450,7 +457,8 @@
       fs.forEach((f, k) => {
         snap(`${den[k].s} and ${lines[k].s} can both be divided by ${f}, so cancel ${f} from both. Start with the divisor.`, [...denCells(k), ...numCells(k)]);
         den[k].struck = true;
-        den[k + 1] = { s: String(BigInt(den[k].s) / f), struck: false };
+        const ns = String(BigInt(den[k].s) / f), mid = den[k].pos.reduce((x, y) => x + y, 0) / den[k].pos.length;
+        den[k + 1] = { s: ns, struck: false, pos: [...ns].map((_, i) => mid - (ns.length - 1) / 2 + i) };
         paintDen(k); paintDen(k + 1);
         rows[Dn[k + 1]].note = `÷ ${f}`;
         snap(`Divide the divisor by ${f}: ${den[k].s} ÷ ${f} = ${den[k + 1].s}. Strike ${den[k].s} and write ${den[k + 1].s} below it. Now divide the dividend by ${f} too.`, [...denCells(k), ...denCells(k + 1)]);
@@ -486,7 +494,7 @@
           return `<div style="height:0.125rem;margin:0.25rem 0 0.25rem ${r.from * cw}rem;width:${(r.to - r.from) * cw}rem;background:#1e293b;border-radius:9999px"></div>`;
         }
         y += r.small ? 1 : 1.9;
-        const cells = r.cells.map((x) => `<div class="cell${r.small ? ' small' : ''} ${x ? x.cls : ''}" style="width:${cw}rem">${x ? x.ch : ''}</div>`).join('');
+        const cells = r.cells.map((x) => `<div class="cell${r.small ? ' small' : ''} ${x ? x.cls : ''}" style="width:${cw}rem${x && x.off ? `;transform:translateX(${x.off * cw}rem)` : ''}">${x ? x.ch : ''}</div>`).join('');
         let svg = '';
         if (r.bracket != null) {
           const k = Math.round((w - r.bracket) * cw * 10);
