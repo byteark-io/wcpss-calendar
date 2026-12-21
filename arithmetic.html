@@ -85,19 +85,19 @@
           <span class="pb-2 font-bold text-slate-700">&divide;</span>
           <label class="text-xs font-semibold text-slate-700">Divisor<input id="divB" value="7" inputmode="numeric" class="mt-1 block w-36 px-3 py-2 text-base font-normal mono border-2 border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600"></label>
         </div>
-        <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
+        <dl id="divKey" class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
           <div><dt class="inline font-bold text-slate-800">Dividend:</dt> <dd class="inline">the number being divided</dd></div>
           <div><dt class="inline font-bold text-slate-800">Divisor:</dt> <dd class="inline">the number you divide by</dd></div>
           <div><dt class="inline font-bold text-indigo-700">Quotient:</dt> <dd class="inline">the answer on top</dd></div>
           <div><dt class="inline font-bold text-emerald-700">Remainder:</dt> <dd class="inline">what is left over</dd></div>
         </dl>
         <div id="shortInfo" class="hidden mt-3 p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700 leading-relaxed">
-          <p>Write the division as a fraction, with the dividend on top and the divisor below.</p>
+          <p>Write the division as a fraction, with the dividend on top and the divisor below. Cancelling only divides by numbers that go in exactly, so it never leaves a remainder. The goal is the simplest form of the fraction.</p>
           <ol class="mt-1.5 list-decimal pl-5 space-y-0.5">
-            <li>If both numbers can be divided by the same small number (try 5, 2 and 3 first), divide both by it. Strike each digit as you use it and write the new number above. Write the new divisor below.</li>
-            <li>Keep cancelling until the divisor is 1, or until no number divides both.</li>
-            <li>If the divisor is not 1 yet, divide the top number by it the same way, carrying each remainder to the next digit.</li>
-            <li>Any remainder at the end must be multiplied by every number you cancelled.</li>
+            <li>Find a small number that divides both exactly (try 5, 2 and 3 first).</li>
+            <li>Divide the divisor by it first: strike it and write the new divisor below.</li>
+            <li>Then divide the dividend by it: strike each digit as you use it and write the new number above.</li>
+            <li>Keep going until no number divides both. That is the simplest form. If the divisor becomes 1, the top number is the answer.</li>
           </ol>
           <p class="mt-1.5"><span class="font-bold text-slate-400">Carry:</span> the small remainder in front of the next digit. Used digits get a slant strike.</p>
         </div>
@@ -385,7 +385,7 @@
     }
 
     function cancelFrames(a, b) {
-      const { fs, d: left } = cancelPlan(a, b), last = left > 1n, L = fs.length + (last ? 1 : 0);
+      const { fs } = cancelPlan(a, b), L = fs.length;
       const n = a.length, w = Math.max(n, b.length) + 1;
       const rows = [], frames = [], snap = recorder(rows, frames), add = (r) => rows.push(r) - 1;
       const N = [];
@@ -465,22 +465,22 @@
         divideTop(k, f);
       });
 
-      const top = lines[fs.length].s, F = fs.reduce((x, y) => x * y, 1n);
-      let rem = 0n, qline = fs.length;
-      if (last) {
-        snap(fs.length
-          ? `${top} and ${left} cannot both be divided by the same number any more, so divide ${top} by ${left}.`
-          : `${a} and ${b} cannot both be divided by the same number, so divide ${a} by ${b} directly.`, [...numCells(fs.length), ...denCells(fs.length)]);
-        rem = divideTop(fs.length, left);
-        qline = fs.length + 1;
+      const top = lines[fs.length].s, bot = den[fs.length].s, T = N[fs.length], Bt = Dn[fs.length];
+      rows[T].cls = rows[Bt].cls = 'text-indigo-700 font-bold';
+      let end, result;
+      if (bot === '1') {
+        rows[T].note = 'answer';
+        end = `The divisor is now 1, so the answer is ${top}.`;
+        result = `${a} ÷ ${b} = ${top}`;
+      } else {
+        rows[T].note = 'simplest form';
+        end = fs.length
+          ? `${top} and ${bot} cannot both be divided by the same number any more, so stop. In its simplest form, ${a}/${b} = ${top}/${bot}.`
+          : `${a} and ${b} cannot both be divided by the same number, so ${a}/${b} is already in its simplest form.`;
+        result = `${a} ÷ ${b} = ${top}/${bot}`;
       }
-      const quotient = lines[qline].s, R = rem * F;
-      rows[N[qline]].cls = 'text-indigo-700 font-bold';
-      rows[N[qline]].note = R ? `quotient, remainder ${R}` : 'quotient';
-      let end = !last ? `The divisor is now 1, so the top number ${quotient} is the answer.` : `The answer is ${quotient}` + (rem ? ` remainder ${rem}` : ' with no remainder') + '.';
-      if (rem && F > 1n) end += ` Because we cancelled ${fs.length > 1 ? `${fs.join(' × ')} = ${F}` : F}, the real remainder is ${rem} × ${F} = ${R}.`;
       snap(end);
-      return { w, frames, cw: String(left).length > 1 || fs.some((f) => f > 9n) ? 2 : 1.4, result: `${a} ÷ ${b} = ${quotient} remainder ${R}` };
+      return { w, frames, cw: fs.some((f) => f > 9n) ? 2 : 1.4, result };
     }
 
     function draw(rows, w, arrows = [], cw = 1.4) {
@@ -525,6 +525,7 @@
       tabLong.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${mode === 'long' ? on : off}`;
       tabShort.className = `px-3 py-1.5 rounded-lg text-xs font-semibold transition ${mode === 'short' ? on : off}`;
       shortInfo.classList.toggle('hidden', mode !== 'short');
+      divKey.classList.toggle('hidden', mode === 'short');
       build('div');
     }
 
@@ -533,7 +534,7 @@
       if (!a || !b) state[kind] = { error: 'Type whole numbers using digits 0-9 only.' };
       else if (kind === 'div' && b === '0') state[kind] = { error: 'You cannot divide by zero.' };
       else if (kind === 'sub' && BigInt(a) < BigInt(b)) state[kind] = { error: 'The minuend must be at least as big as the subtrahend, or the answer would be negative.' };
-      else if (kind === 'div' && divMode === 'short' && (cancelPlan(a, b).d > 99n || cancelPlan(a, b).fs.some((f) => f > 99n))) state[kind] = { error: 'This divisor is too big to cancel down by hand. Use long division.' };
+      else if (kind === 'div' && divMode === 'short' && cancelPlan(a, b).fs.some((f) => f > 99n)) state[kind] = { error: 'Cancelling here needs dividing by a number bigger than 99, which is too big to do by hand. Use long division.' };
       else state[kind] = { ...{ add: addFrames, sub: subFrames, mul: mulFrames, div: divMode === 'short' ? cancelFrames : divFrames }[kind](a, b), i: -1 };
       show(kind);
     }
