@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Long Addition, Subtraction, Multiplication &amp; Division</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; color: #0f172a; background-color: #f8fafc; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .cell { width: 1.4rem; height: 1.9rem; display: flex; align-items: center; justify-content: center; flex: none; }
+    .cell.small { height: 1rem; font-size: 0.7rem; }
+    .hl { background-color: #fde68a; border-radius: 0.375rem; }
+  </style>
+</head>
+<body class="antialiased pb-16">
+  <main class="max-w-6xl mx-auto px-4 mt-8">
+    <header class="border-b-2 border-slate-900 pb-4 mb-6">
+      <span class="text-xs font-bold uppercase tracking-widest text-indigo-700">Arithmetic &bull; Whole Numbers</span>
+      <h1 class="text-2xl font-extrabold tracking-tight mt-0.5">Long Addition, Subtraction, Multiplication &amp; Division</h1>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 items-start">
+      <section class="bg-white border border-slate-300 rounded-xl p-5 shadow-sm">
+        <h2 class="text-lg font-extrabold border-l-4 border-indigo-600 pl-3">Addition</h2>
+        <div class="flex items-end gap-3 mt-4">
+          <label class="text-xs font-semibold text-slate-700">Addend<input id="addA" value="4785" inputmode="numeric" class="mt-1 block w-36 px-3 py-2 text-base font-normal mono border-2 border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600"></label>
+          <span class="pb-2 font-bold text-slate-700">+</span>
+          <label class="text-xs font-semibold text-slate-700">Addend<input id="addB" value="3968" inputmode="numeric" class="mt-1 block w-36 px-3 py-2 text-base font-normal mono border-2 border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600"></label>
+        </div>
+        <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
+          <div><dt class="inline font-bold text-slate-800">Addend:</dt> <dd class="inline">a number being added</dd></div>
+          <div><dt class="inline font-bold text-slate-400">Carry:</dt> <dd class="inline">small number moved left</dd></div>
+          <div><dt class="inline font-bold text-indigo-700">Sum:</dt> <dd class="inline">the answer at the bottom</dd></div>
+        </dl>
+        <div id="addCtl" class="flex flex-wrap gap-2 mt-3"></div>
+        <div id="addOut" class="mt-3"></div>
+      </section>
+
+      <section class="bg-white border border-slate-300 rounded-xl p-5 shadow-sm">
+        <h2 class="text-lg font-extrabold border-l-4 border-indigo-600 pl-3">Subtraction</h2>
+        <div class="flex items-end gap-3 mt-4">
+          <label class="text-xs font-semibold text-slate-700">Minuend<input id="subA" value="5002" inputmode="numeric" class="mt-1 block w-36 px-3 py-2 text-base font-normal mono border-2 border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600"></label>
+          <span class="pb-2 font-bold text-slate-700">&minus;</span>
+          <label class="text-xs font-semibold text-slate-700">Subtrahend<input id="subB" value="2785" inputmode="numeric" class="mt-1 block w-36 px-3 py-2 text-base font-normal mono border-2 border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600"></label>
+        </div>
+        <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
+          <div><dt class="inline font-bold text-slate-800">Minuend:</dt> <dd class="inline">the number you start with</dd></div>
+          <div><dt class="inline font-bold text-slate-800">Subtrahend:</dt> <dd class="inline">the number taken away</dd></div>
+          <div><dt class="inline font-bold text-slate-400">Borrow:</dt> <dd class="inline">new digit after borrowing</dd></div>
+          <div><dt class="inline font-bold text-indigo-700">Difference:</dt> <dd class="inline">the answer at the bottom</dd></div>
+        </dl>
+        <div id="subCtl" class="flex flex-wrap gap-2 mt-3"></div>
+        <div id="subOut" class="mt-3"></div>
+      </section>
+
+      <section class="bg-white border border-slate-300 rounded-xl p-5 shadow-sm">
+        <h2 class="text-lg font-extrabold border-l-4 border-indigo-600 pl-3">Multiplication</h2>
+        <div class="flex items-end gap-3 mt-4">
+          <label class="text-xs font-semibold text-slate-700">Multiplicand<input id="mulA" value="1234" inputmode="numeric" class="mt-1 block w-36 px-3 py-2 text-base font-normal mono border-2 border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600"></label>
+          <span class="pb-2 font-bold text-slate-700">&times;</span>
+          <label class="text-xs font-semibold text-slate-700">Multiplier<input id="mulB" value="56" inputmode="numeric" class="mt-1 block w-36 px-3 py-2 text-base font-normal mono border-2 border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600"></label>
+        </div>
+        <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
+          <div><dt class="inline font-bold text-slate-800">Multiplicand:</dt> <dd class="inline">the number being multiplied</dd></div>
+          <div><dt class="inline font-bold text-slate-800">Multiplier:</dt> <dd class="inline">the number you multiply by</dd></div>
+          <div><dt class="inline font-bold text-slate-800">Partial product:</dt> <dd class="inline">each row before adding</dd></div>
+          <div><dt class="inline font-bold text-indigo-700">Product:</dt> <dd class="inline">the answer at the bottom</dd></div>
+        </dl>
+        <div id="mulCtl" class="flex flex-wrap gap-2 mt-3"></div>
+        <div id="mulOut" class="mt-3"></div>
+      </section>
+
+      <section class="bg-white border border-slate-300 rounded-xl p-5 shadow-sm">
+        <h2 class="text-lg font-extrabold border-l-4 border-indigo-600 pl-3">Division</h2>
+        <div class="flex items-end gap-3 mt-4">
+          <label class="text-xs font-semibold text-slate-700">Dividend<input id="divA" value="1234" inputmode="numeric" class="mt-1 block w-36 px-3 py-2 text-base font-normal mono border-2 border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600"></label>
+          <span class="pb-2 font-bold text-slate-700">&divide;</span>
+          <label class="text-xs font-semibold text-slate-700">Divisor<input id="divB" value="7" inputmode="numeric" class="mt-1 block w-36 px-3 py-2 text-base font-normal mono border-2 border-slate-300 rounded-xl focus:outline-none focus:border-indigo-600"></label>
+        </div>
+        <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-1 text-xs text-slate-600">
+          <div><dt class="inline font-bold text-slate-800">Dividend:</dt> <dd class="inline">the number being divided</dd></div>
+          <div><dt class="inline font-bold text-slate-800">Divisor:</dt> <dd class="inline">the number you divide by</dd></div>
+          <div><dt class="inline font-bold text-indigo-700">Quotient:</dt> <dd class="inline">the answer on top</dd></div>
+          <div><dt class="inline font-bold text-emerald-700">Remainder:</dt> <dd class="inline">what is left over</dd></div>
+        </dl>
+        <div id="divCtl" class="flex flex-wrap gap-2 mt-3"></div>
+        <div id="divOut" class="mt-3"></div>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    const CARRY = 'text-slate-400';
+    const row = (w, extra = {}) => ({ cells: Array(w).fill(null), ...extra });
+    const put = (r, col, ch, cls = '') => (r.cells[col] = { ch: String(ch), cls });
+    const putNum = (r, end, s, cls = '') => [...String(s)].forEach((ch, k) => put(r, end - String(s).length + k, ch, cls));
+    const span = (end, len) => Array.from({ length: len }, (_, k) => end - len + k);
+    const clone = (x) => JSON.parse(JSON.stringify(x));
+    const PLACE = ['ones', 'tens', 'hundreds', 'thousands', 'ten thousands', 'hundred thousands', 'millions'];
+
+    function recorder(rows, frames) {
+      return (msg, hl = []) => {
+        const rs = clone(rows);
+        hl.forEach(([ri, c]) => { const x = rs[ri].cells && rs[ri].cells[c]; if (x) x.cls += ' hl'; });
+        frames.push({ msg, rows: rs });
+      };
+    }
+
+    function addFrames(a, b) {
+      const n = Math.max(a.length, b.length), w = n + 2, sum = (BigInt(a) + BigInt(b)).toString();
+      const rows = [], frames = [], snap = recorder(rows, frames), add = (r) => rows.push(r) - 1;
+      const C = add(row(w, { small: true }));
+      const A = add(row(w)); putNum(rows[A], w, a);
+      const B = add(row(w)); putNum(rows[B], w, b); put(rows[B], 0, '+');
+      add({ line: true, from: 0, to: w });
+      const T = add(row(w));
+      const col = (p) => w - 1 - p;
+      snap(`Add ${a} and ${b}. Line up the digits on the right, then add one column at a time, starting from the ones.`);
+      let carry = 0;
+      for (let p = 0; p < n; p++) {
+        const c = col(p), used = carry, place = PLACE[p] || 'next';
+        const ds = [A, B].map((ri) => rows[ri].cells[c]).filter((x) => x).map((x) => +x.ch);
+        const s = ds.reduce((x, y) => x + y, 0) + used;
+        const hl = [[A, c], [B, c]];
+        if (used) hl.push([C, c]);
+        const sumText = ds.length === 1 && !used ? `only ${s}` : `${ds.join(' + ')}${used ? ` + ${used}` : ''} = ${s}`;
+        let msg = ds.length === 1 && !used ? `The ${place} column only has ${s}` : `Add the ${place} column: ${ds.join(' + ')}${used ? ` + carry ${used}` : ''} = ${s}`;
+        if (p < n - 1) {
+          carry = Math.floor(s / 10);
+          put(rows[T], c, s % 10);
+          hl.push([T, c]);
+          if (carry) { put(rows[C], col(p + 1), carry, CARRY); hl.push([C, col(p + 1)]); }
+          msg += `. Write ${s % 10}` + (carry ? ` and carry ${carry} to the ${PLACE[p + 1] || 'next'} column.` : '.');
+          rows[T].note = `${sumText}, write ${s % 10}` + (carry ? `, carry ${carry}` : '');
+        } else {
+          putNum(rows[T], c + 1, s);
+          span(c + 1, String(s).length).forEach((x) => hl.push([T, x]));
+          msg += `. This is the last column, so write ${s}.`;
+          rows[T].note = `${sumText}, write ${s}`;
+        }
+        snap(msg, hl);
+      }
+      rows[T].cls = 'text-indigo-700 font-bold';
+      rows[T].note = 'sum';
+      snap(`The sum is ${a} + ${b} = ${sum}.`);
+      return { w, frames, result: `${a} + ${b} = ${sum}` };
+    }
+
+    function subFrames(a, b) {
+      const n = a.length, w = n + 1, diff = (BigInt(a) - BigInt(b)).toString();
+      const rows = [], frames = [], snap = recorder(rows, frames), add = (r) => rows.push(r) - 1;
+      const Bo = add(row(w, { small: true }));
+      const A = add(row(w)); putNum(rows[A], w, a);
+      const B = add(row(w)); putNum(rows[B], w, b); put(rows[B], 0, '−');
+      add({ line: true, from: 0, to: w });
+      const T = add(row(w));
+      const col = (p) => w - 1 - p, acol = (k) => w - n + k;
+      const top = [...a].map(Number), changed = new Set();
+      const mark = (k) => {
+        put(rows[Bo], acol(k), top[k], CARRY);
+        rows[A].cells[acol(k)].cls = 'line-through text-slate-400';
+        changed.add(k);
+      };
+      const topCell = (k) => (changed.has(k) ? [Bo, acol(k)] : [A, acol(k)]);
+      snap(`Subtract ${b} from ${a}. Line up the digits on the right, then work one column at a time, starting from the ones.`);
+      for (let p = 0; p < n; p++) {
+        const c = col(p), k = n - 1 - p, place = PLACE[p] || 'next';
+        const bd = p < b.length ? +b[b.length - 1 - p] : null;
+        if (bd !== null && top[k] < bd) {
+          const before = top[k];
+          let j = k - 1;
+          while (top[j] === 0) j--;
+          const from = top[j];
+          top[j]--; mark(j);
+          for (let m = j + 1; m < k; m++) { top[m] = 9; mark(m); }
+          top[k] += 10; mark(k);
+          const marks = [];
+          for (let m = j; m <= k; m++) marks.push([Bo, acol(m)]);
+          const msg = j === k - 1
+            ? `${before} is smaller than ${bd}, so borrow 1 from the next column. The ${from} becomes ${top[j]}, and the ${before} becomes ${top[k]}.`
+            : `${before} is smaller than ${bd}, and the next digit is 0, so borrow from the ${from}. It becomes ${top[j]}, each 0 in between becomes 9, and the ${before} becomes ${top[k]}.`;
+          rows[T].note = `borrow, ${before} becomes ${top[k]}`;
+          snap(msg, [...marks, [B, c]]);
+        }
+        const t = top[k], hl = [topCell(k), [T, c]];
+        if (bd === null) {
+          put(rows[T], c, t);
+          rows[T].note = `nothing to take away, write ${t}`;
+          snap(`There is nothing to take away in the ${place} column, so write ${t}.`, hl);
+        } else {
+          put(rows[T], c, t - bd);
+          hl.push([B, c]);
+          rows[T].note = `${t} − ${bd} = ${t - bd}, write ${t - bd}`;
+          snap(`Subtract the ${place} column: ${t} − ${bd} = ${t - bd}. Write ${t - bd}.`, hl);
+        }
+      }
+      const lead = n - diff.length;
+      rows[T].cells.fill(null);
+      putNum(rows[T], w, diff);
+      rows[T].cls = 'text-indigo-700 font-bold';
+      rows[T].note = 'difference';
+      snap((lead ? `Zeros at the front are not needed. ` : '') + `The difference is ${a} − ${b} = ${diff}.`);
+      return { w, frames, result: `${a} − ${b} = ${diff}` };
+    }
+
+    function mulFrames(a, b) {
+      const na = a.length, nb = b.length, res = (BigInt(a) * BigInt(b)).toString();
+      const parts = [...b].reverse().map((d) => (d === '0' ? '0'.repeat(na) : (BigInt(a) * BigInt(d)).toString()));
+      const cols = Math.max(...parts.map((p, i) => p.length + i));
+      const w = Math.max(na, nb + 1, res.length, cols) + 1, multi = nb > 1;
+      const rows = [], frames = [], snap = recorder(rows, frames);
+      const add = (r) => rows.push(r) - 1;
+      const C = add(row(w, { small: true }));
+      const A = add(row(w)); putNum(rows[A], w, a);
+      const B = add(row(w)); putNum(rows[B], w, b); put(rows[B], 0, '×');
+      add({ line: true, from: 0, to: w });
+      const S = multi ? add(row(w, { small: true })) : -1;
+      const P = parts.map(() => add(row(w)));
+      const L2 = multi ? add({ line: true, from: 0, to: w, hidden: true }) : -1;
+      const T = multi ? add(row(w)) : P[0];
+      const acol = (k) => w - na + k, pcol = (p) => w - 1 - p;
+
+      snap(`Multiply ${a} by each digit of ${b}, starting from the right.`);
+      [...b].reverse().forEach((ds, j) => {
+        const d = +ds, bc = w - 1 - j, pr = rows[P[j]];
+        rows[C].cells.fill(null);
+        const summary = `${a} × ${d}` + (j ? ` (shift ${j})` : '');
+        if (multi && j === nb - 1) put(pr, 0, '+');
+        if (j) {
+          for (let p = 0; p < j; p++) put(pr, pcol(p), '0', CARRY);
+          pr.note = `write ${j === 1 ? 'a 0' : j + ' zeros'} to hold the place`;
+          snap(`Now multiply by ${d}, the ${PLACE[j] || 'next'} digit. First write ${j === 1 ? 'a 0' : j + ' zeros'} on the right to hold the place.`,
+            [[B, bc], ...span(w, j).map((c) => [P[j], c])]);
+        }
+        if (d === 0) {
+          for (let p = j; p < j + na; p++) put(pr, pcol(p), '0');
+          pr.note = `0 × ${a} = 0, all zeros`;
+          snap(`0 times any number is 0, so the rest of this row is all zeros.`, [[B, bc], ...span(pcol(j) + 1, na).map((c) => [P[j], c])]);
+          pr.note = summary;
+          return;
+        }
+        let carry = 0;
+        for (let k = na - 1; k >= 0; k--) {
+          const x = +a[k], used = carry, prod = x * d + used, p = na - 1 - k + j;
+          const hl = [[A, acol(k)], [B, bc]];
+          if (used) hl.push([C, acol(k)]);
+          let msg = `${d} × ${x} = ${x * d}` + (used ? `, plus the carry ${used} makes ${prod}` : '');
+          let note = `${d} × ${x}` + (used ? ` + ${used}` : '') + ` = ${prod}, write `;
+          if (k > 0) {
+            carry = Math.floor(prod / 10);
+            put(pr, pcol(p), prod % 10);
+            hl.push([P[j], pcol(p)]);
+            if (carry) { put(rows[C], acol(k - 1), carry, CARRY); hl.push([C, acol(k - 1)]); }
+            msg += `. Write ${prod % 10}` + (carry ? ` and carry ${carry} over the ${a[k - 1]}.` : '.');
+            note += prod % 10 + (carry ? `, carry ${carry}` : '');
+          } else {
+            putNum(pr, pcol(p) + 1, prod);
+            span(pcol(p) + 1, String(prod).length).forEach((c) => hl.push([P[j], c]));
+            msg += `. This is the last digit, so write ${prod}.`;
+            note += prod;
+          }
+          pr.note = note;
+          snap(msg, hl);
+        }
+        pr.note = summary;
+      });
+
+      rows[C].cells.fill(null);
+      if (multi) {
+        rows[L2].hidden = false;
+        snap(`All rows are done. Now add the rows, starting from the right.`);
+        let carry = 0;
+        for (let p = 0; p < cols; p++) {
+          const col = pcol(p), used = carry;
+          const ds = P.map((ri) => rows[ri].cells[col]).filter((x) => x && /\d/.test(x.ch)).map((x) => +x.ch);
+          const s = ds.reduce((x, y) => x + y, 0) + used;
+          const hl = P.map((ri) => [ri, col]);
+          if (used) hl.push([S, col]);
+          let msg = ds.length === 1 && !used ? `The ${PLACE[p] || 'next'} column only has ${s}` : `Add the ${PLACE[p] || 'next'} column: ${ds.join(' + ')}${used ? ` + carry ${used}` : ''} = ${s}`;
+          if (p < cols - 1) {
+            carry = Math.floor(s / 10);
+            put(rows[T], col, s % 10);
+            hl.push([T, col]);
+            if (carry) { put(rows[S], pcol(p + 1), carry, CARRY); hl.push([S, pcol(p + 1)]); }
+            msg += `. Write ${s % 10}` + (carry ? ` and carry ${carry}.` : '.');
+            rows[T].note = `${ds.join(' + ')}${used ? ` + ${used}` : ''} = ${s}, write ${s % 10}` + (carry ? `, carry ${carry}` : '');
+          } else {
+            putNum(rows[T], col + 1, s);
+            span(col + 1, String(s).length).forEach((c) => hl.push([T, c]));
+            msg += `. This is the last column, so write ${s}.`;
+            rows[T].note = (ds.length === 1 && !used ? `only ${s}` : `${ds.join(' + ')}${used ? ` + ${used}` : ''} = ${s}`) + `, write ${s}`;
+          }
+          snap(msg, hl);
+        }
+        rows[S].cells.fill(null);
+      }
+      rows[T].cells.fill(null);
+      putNum(rows[T], w, res);
+      rows[T].cls = 'text-indigo-700 font-bold';
+      rows[T].note = 'product';
+      snap(`The answer is ${a} × ${b} = ${res}.`);
+      return { w, frames, result: `${a} × ${b} = ${res}` };
+    }
+
+    function divFrames(a, b) {
+      const n = a.length, dw = b.length, w = dw + 1 + n, Bn = BigInt(b);
+      const rows = [], frames = [], arrows = [], record = recorder(rows, frames);
+      const snap = (msg, hl, hot = false) => { record(msg, hl); frames[frames.length - 1].arrows = arrows.map((x, k) => ({ x, hot: hot && k === arrows.length - 1 })); };
+      const add = (r) => rows.push(r) - 1;
+      const Q = add(row(w, { cls: 'text-indigo-700 font-bold', note: 'quotient' }));
+      const D = add(row(w, { bracket: dw, note: 'divisor ) dividend' }));
+      putNum(rows[D], dw, b);
+      putNum(rows[D], w, a);
+      const dcol = (i) => dw + 1 + i;
+      snap(`Divide ${a} by ${b}. Work from the left, one digit at a time.`);
+
+      let r = 0n, started = false, cur = -1, q = '';
+      for (let i = 0; i < n; i++) {
+        const prev = r;
+        r = r * 10n + BigInt(a[i]);
+        const d = r / Bn, m = d * Bn, c = dcol(i) + 1, rs = String(r);
+        q += d;
+        if (!started && d === 0n && i < n - 1) continue;
+        if (!started) {
+          started = true;
+          cur = D;
+          snap(i ? `${b} does not go into ${a.slice(0, i)}, so take one more digit and start with ${rs}.` : `Start with ${rs}.`,
+            span(c, rs.length).map((x) => [D, x]));
+        } else {
+          rows[cur].cells.fill(null);
+          putNum(rows[cur], c, rs);
+          rows[cur].note = `${prev} with ${a[i]} brought down`;
+          arrows.push([D, dcol(i), cur, c - 1]);
+          snap(`Bring down the next digit, ${a[i]}, and write it beside ${prev}. Now we have ${rs}.`, [[D, dcol(i)], [cur, c - 1]], true);
+        }
+        put(rows[Q], dcol(i), d);
+        snap(d ? `How many ${b}s fit in ${rs}? ${d}, because ${b} × ${d} = ${m} and ${b} × ${d + 1n} = ${(d + 1n) * Bn} is too big. Write ${d} on top.`
+               : `${b} does not fit in ${rs}, so write 0 on top.`, [[Q, dcol(i)], ...span(c, rs.length).map((x) => [cur, x])]);
+        const mr = add(row(w, { cls: 'text-slate-600', note: `${b} × ${d}` }));
+        putNum(rows[mr], c, m);
+        put(rows[mr], c - rs.length - 1, '−');
+        snap(`Multiply: ${d} × ${b} = ${m}. Write it under ${rs} so you can subtract.`, [[Q, dcol(i)], ...span(c, String(m).length).map((x) => [mr, x])]);
+        add({ line: true, from: c - rs.length, to: c });
+        r -= m;
+        cur = add(row(w));
+        putNum(rows[cur], c, r);
+        snap(`Subtract: ${rs} − ${m} = ${r}.` + (i < n - 1 ? '' : ' There are no more digits to bring down.'), span(c, String(r).length).map((x) => [cur, x]));
+      }
+      rows[cur].cls = 'text-emerald-700 font-bold';
+      rows[cur].note = 'remainder';
+      const quotient = q.replace(/^0+(?=\d)/, '');
+      snap(`The answer is ${quotient} remainder ${r}.`);
+      return { w, frames, result: `${a} ÷ ${b} = ${quotient} remainder ${r}` };
+    }
+
+    function draw(rows, w, arrows = []) {
+      const top = [];
+      let y = 0;
+      const html = rows.map((r, ri) => {
+        top[ri] = y;
+        if (r.hidden) return '';
+        if (r.line) {
+          y += 0.625;
+          return `<div style="height:0.125rem;margin:0.25rem 0 0.25rem ${r.from * 1.4}rem;width:${(r.to - r.from) * 1.4}rem;background:#1e293b;border-radius:9999px"></div>`;
+        }
+        y += r.small ? 1 : 1.9;
+        const cells = r.cells.map((x) => `<div class="cell${r.small ? ' small' : ''} ${x ? x.cls : ''}">${x ? x.ch : ''}</div>`).join('');
+        let svg = '';
+        if (r.bracket != null) {
+          const k = (w - r.bracket) * 14;
+          svg = `<svg style="position:absolute;top:0;left:${r.bracket * 1.4}rem;width:${k / 10}rem;height:1.9rem" viewBox="0 0 ${k} 19" preserveAspectRatio="none" fill="none"><path d="M5 18.5 Q14 9.5 5 1 L${k} 1" stroke="#1e293b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>`;
+        }
+        return `<div style="display:flex;align-items:center;height:${r.small ? 1 : 1.9}rem"><div class="${r.cls || ''}" style="position:relative;display:flex">${cells}${svg}</div><span class="ml-4 text-xs text-slate-500 font-sans whitespace-nowrap">${r.note || ''}</span></div>`;
+      }).join('');
+      const U = 16, paths = (arrows || []).map(({ x: [fr, fc, tr], hot }) => {
+        const x = (fc + 0.5) * 1.4 * U, y1 = (top[fr] + 1.75) * U, y2 = (top[tr] + 0.25) * U;
+        const color = hot ? '#4f46e5' : '#94a3b8', sw = hot ? 2 : 1.5;
+        return `<path d="M${x} ${y1} V${y2}" stroke="${color}" stroke-width="${sw}" stroke-linecap="round"/>` +
+               `<path d="M${x - 4} ${y2 - 6} L${x} ${y2} L${x + 4} ${y2 - 6}" stroke="${color}" stroke-width="${sw}" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+      }).join('');
+      const over = paths ? `<svg style="position:absolute;left:0;top:0;width:${w * 1.4}rem;height:${y}rem;pointer-events:none;overflow:visible" viewBox="0 0 ${w * 1.4 * U} ${y * U}">${paths}</svg>` : '';
+      return `<div class="border border-slate-200 rounded-lg p-4 bg-slate-50 overflow-x-auto mono text-lg"><div style="position:relative;width:max-content">${html}${over}</div></div>`;
+    }
+
+    const box = (text) => `<div class="mt-3 p-3 rounded-lg border bg-emerald-50 border-emerald-300 text-emerald-900 font-bold mono">${text}</div>`;
+    const err = (text) => `<div class="p-3 rounded-lg border bg-red-50 border-red-300 text-red-800 text-sm font-semibold">${text}</div>`;
+    const read = (id) => { const v = document.getElementById(id).value.trim(); return /^\d+$/.test(v) ? v.replace(/^0+(?=\d)/, '') : null; };
+    const BTN = 'px-4 py-2 rounded-xl text-xs font-semibold border transition disabled:opacity-40';
+    const state = {};
+
+    function build(kind) {
+      const a = read(kind + 'A'), b = read(kind + 'B');
+      if (!a || !b) state[kind] = { error: 'Type whole numbers using digits 0-9 only.' };
+      else if (kind === 'div' && b === '0') state[kind] = { error: 'You cannot divide by zero.' };
+      else if (kind === 'sub' && BigInt(a) < BigInt(b)) state[kind] = { error: 'The minuend must be at least as big as the subtrahend, or the answer would be negative.' };
+      else state[kind] = { ...{ add: addFrames, sub: subFrames, mul: mulFrames, div: divFrames }[kind](a, b), i: -1 };
+      show(kind);
+    }
+
+    function show(kind) {
+      const s = state[kind], out = document.getElementById(kind + 'Out'), ctl = document.getElementById(kind + 'Ctl');
+      if (s.error) { ctl.innerHTML = ''; out.innerHTML = err(s.error); return; }
+      const last = s.frames.length - 1, stepping = s.i >= 0;
+      ctl.innerHTML =
+        `<button onclick="go('${kind}', 1)" ${s.i === last ? 'disabled' : ''} class="${BTN} bg-indigo-600 hover:bg-indigo-500 text-white border-indigo-600">${stepping ? 'Next step' : 'Step by step'}</button>` +
+        (stepping ? `<button onclick="go('${kind}', -1)" ${s.i === 0 ? 'disabled' : ''} class="${BTN} bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300">Back</button>
+                     <button onclick="go('${kind}', 0)" class="${BTN} bg-slate-100 hover:bg-slate-200 text-slate-800 border-slate-300">Show all</button>` : '');
+      const f = s.frames[stepping ? s.i : last];
+      const msg = stepping ? `<div class="mb-3 p-3 rounded-lg border bg-indigo-50 border-indigo-200 text-indigo-900 text-sm"><span class="font-bold">Step ${s.i + 1} of ${last + 1}:</span> ${f.msg}</div>` : '';
+      out.innerHTML = msg + draw(f.rows, s.w, f.arrows) + (!stepping || s.i === last ? box(s.result) : '');
+    }
+
+    function go(kind, dir) {
+      const s = state[kind];
+      s.i = dir === 0 ? -1 : Math.max(0, Math.min(s.frames.length - 1, s.i + dir));
+      show(kind);
+    }
+
+    ['add', 'sub', 'mul', 'div'].forEach((kind) => {
+      ['A', 'B'].forEach((x) => document.getElementById(kind + x).addEventListener('input', () => build(kind)));
+      build(kind);
+    });
+  </script>
+</body>
+</html>
