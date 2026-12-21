@@ -77,7 +77,7 @@
           <h2 class="text-lg font-extrabold border-l-4 border-indigo-600 pl-3">Division</h2>
           <div class="flex gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">
             <button id="tabLong" onclick="setDivMode('long')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Long division</button>
-            <button id="tabShort" onclick="setDivMode('short')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Short division (bus stop)</button>
+            <button id="tabShort" onclick="setDivMode('short')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition">Cancelling</button>
           </div>
         </div>
         <div class="flex items-end gap-3 mt-4">
@@ -92,14 +92,14 @@
           <div><dt class="inline font-bold text-emerald-700">Remainder:</dt> <dd class="inline">what is left over</dd></div>
         </dl>
         <div id="shortInfo" class="hidden mt-3 p-3 rounded-lg border border-slate-200 bg-slate-50 text-xs text-slate-700 leading-relaxed">
-          <p><strong>Short division</strong>, also called the <strong>bus stop method</strong>, is long division with the multiplying and subtracting done in your head. Only the remainders are written down.</p>
+          <p>Write the division as a fraction, with the dividend on top and the divisor below.</p>
           <ol class="mt-1.5 list-decimal pl-5 space-y-0.5">
-            <li>Start at the left. If the divisor does not fit in the first digit, use the first two digits.</li>
-            <li>Divide, and write the answer digit on top.</li>
-            <li>Carry the remainder as a small number in front of the next digit. The two together make the next number to divide.</li>
-            <li>Repeat until every digit is used. What is left at the end is the remainder.</li>
+            <li>If both numbers can be divided by the same small number (try 5, 2 and 3 first), divide both by it. Strike each digit as you use it and write the new number above. Write the new divisor below.</li>
+            <li>Keep cancelling until the divisor is 1, or until no number divides both.</li>
+            <li>If the divisor is not 1 yet, divide the top number by it the same way, carrying each remainder to the next digit.</li>
+            <li>Any remainder at the end must be multiplied by every number you cancelled.</li>
           </ol>
-          <p class="mt-1.5"><span class="font-bold text-slate-400">Carry:</span> the small remainder in front of a digit. Used digits are crossed out. Works best when the divisor has one digit.</p>
+          <p class="mt-1.5"><span class="font-bold text-slate-400">Carry:</span> the small remainder in front of the next digit. Used digits get a slant strike.</p>
         </div>
         <div id="divCtl" class="flex flex-wrap gap-2 mt-3"></div>
         <div id="divOut" class="mt-3"></div>
@@ -371,48 +371,107 @@
       return { w, frames, result: `${a} ÷ ${b} = ${quotient} remainder ${r}` };
     }
 
-    function shortFrames(a, b) {
-      const n = a.length, dw = b.length, w = dw + 1 + n, Bn = BigInt(b);
+    function cancelPlan(a, b) {
+      const A = BigInt(a), B = BigInt(b), gcd = (x, y) => (y ? gcd(y, x % y) : x);
+      let g = A === 0n ? B : gcd(A, B);
+      const fs = [];
+      for (let p = 2n; p * p <= g; p++) while (g % p === 0n) { fs.push(p); g /= p; }
+      if (g > 1n) fs.push(g);
+      const rank = (p) => (p === 5n ? 0 : p === 2n ? 1 : p === 3n ? 2 : 3);
+      fs.sort((x, y) => rank(x) - rank(y) || (x < y ? -1 : 1));
+      let d = B;
+      fs.forEach((f) => (d /= f));
+      return { fs, d };
+    }
+
+    function cancelFrames(a, b) {
+      const { fs, d: left } = cancelPlan(a, b), last = left > 1n, L = fs.length + (last ? 1 : 0);
+      const n = a.length, w = Math.max(n, b.length) + 1;
       const rows = [], frames = [], snap = recorder(rows, frames), add = (r) => rows.push(r) - 1;
-      const Q = add(row(w, { cls: 'text-indigo-700 font-bold', note: 'quotient' }));
-      const D = add(row(w, { bracket: dw, note: 'divisor ) dividend' }));
-      putNum(rows[D], dw, b);
-      const dcol = (i) => dw + 1 + i, carry = Array(n).fill(''), struck = Array(n).fill(false);
-      const paint = () => a.split('').forEach((ch, i) => {
-        const sup = carry[i] ? `<span style="font-size:0.75rem;color:#64748b;font-weight:600;align-self:flex-start;margin-right:1px;line-height:1.1">${carry[i]}</span>` : '';
-        put(rows[D], dcol(i), sup + (struck[i] ? `<span style="text-decoration:line-through;color:#94a3b8">${ch}</span>` : ch));
+      const N = [];
+      for (let k = L; k >= 0; k--) N[k] = add(row(w));
+      add({ line: true, from: w - n, to: w });
+      const dEnd = Math.max(w - Math.floor((n - b.length) / 2), b.length + 1);
+      const Dn = [];
+      for (let k = 0; k <= fs.length; k++) Dn[k] = add(row(w));
+      const SLASH = 'background:linear-gradient(to top right,transparent calc(50% - 1px),#94a3b8 50%,transparent calc(50% + 1px));color:#94a3b8';
+      const lines = [{ s: a, carry: [], struck: [] }];
+      const den = [{ s: b, struck: false }];
+      const paintNum = (k) => {
+        const ln = lines[k], end = w;
+        rows[N[k]].cells.fill(null);
+        [...ln.s].forEach((ch, i) => {
+          const sup = ln.carry[i] ? `<span style="font-size:0.75rem;color:#64748b;font-weight:600;align-self:flex-start;margin-right:1px;line-height:1.1">${ln.carry[i]}</span>` : '';
+          put(rows[N[k]], end - ln.s.length + i, sup + (ln.struck[i] ? `<span style="${SLASH}">${ch}</span>` : ch));
+        });
+      };
+      const paintDen = (k) => {
+        const dn = den[k];
+        rows[Dn[k]].cells.fill(null);
+        [...dn.s].forEach((ch, i) => put(rows[Dn[k]], dEnd - dn.s.length + i, dn.struck ? `<span style="${SLASH}">${ch}</span>` : ch));
+      };
+      const numCells = (k) => span(w, lines[k].s.length).map((c) => [N[k], c]);
+      const denCells = (k) => span(dEnd, den[k].s.length).map((c) => [Dn[k], c]);
+      paintNum(0); paintDen(0);
+      rows[N[0]].note = 'dividend';
+      rows[Dn[0]].note = 'divisor';
+      snap(`Write ${a} ÷ ${b} as a fraction: the dividend on top, the divisor below.`);
+
+      const divideTop = (k, f) => {
+        const ln = lines[k], len = ln.s.length, col = (i) => w - len + i, F = BigInt(f);
+        lines[k + 1] = { s: '', carry: [], struck: [] };
+        let r = 0n, started = false, q = '';
+        for (let i = 0; i < len; i++) {
+          const cur = r * 10n + BigInt(ln.s[i]), dq = cur / F;
+          r = cur % F;
+          q += dq;
+          if (!started && dq === 0n && i < len - 1) continue;
+          const from = started ? i : 0, hl = [];
+          for (let m = from; m <= i; m++) { ln.struck[m] = true; hl.push([N[k], col(m)]); }
+          let msg = !started && i > 0 ? `${f} does not go into ${ln.s.slice(0, i)}, so use ${cur}. ` : '';
+          started = true;
+          msg += `${cur} ÷ ${f} = ${dq}` + (r ? `, remainder ${r}` : '') + `. Strike ${ln.s.slice(from, i + 1)} and write ${dq} above it`;
+          if (i < len - 1) {
+            ln.carry[i + 1] = r ? String(r) : '';
+            if (r) hl.push([N[k], col(i + 1)]);
+            msg += r ? `, then carry ${r} in front of the ${ln.s[i + 1]} to make ${r}${ln.s[i + 1]}.` : '.';
+          } else msg += r ? `. The remainder is ${r}.` : '.';
+          lines[k + 1].s = q.replace(/^0+(?=\d)/, '');
+          paintNum(k);
+          paintNum(k + 1);
+          hl.push([N[k + 1], col(i)]);
+          rows[N[k + 1]].note = `÷ ${f}`;
+          snap(msg, hl);
+        }
+        return r;
+      };
+
+      fs.forEach((f, k) => {
+        snap(`${lines[k].s} and ${den[k].s} can both be divided by ${f}, so cancel ${f} from both.`, [...numCells(k), ...denCells(k)]);
+        divideTop(k, f);
+        den[k].struck = true;
+        den[k + 1] = { s: String(BigInt(den[k].s) / f), struck: false };
+        paintDen(k); paintDen(k + 1);
+        rows[Dn[k + 1]].note = `÷ ${f}`;
+        snap(`Now divide the divisor by ${f} too: ${den[k].s} ÷ ${f} = ${den[k + 1].s}.`, [...denCells(k), ...denCells(k + 1)]);
       });
-      paint();
-      snap(`Divide ${a} by ${b} using short division. Work from the left, one digit at a time, and keep the remainders in your head.`);
-      let r = 0n, started = false, q = '';
-      for (let i = 0; i < n; i++) {
-        const cur = r * 10n + BigInt(a[i]), d = cur / Bn;
-        r = cur % Bn;
-        q += d;
-        if (!started && d === 0n && i < n - 1) continue;
-        const hl = [[Q, dcol(i)]];
-        let msg;
-        if (!started && i > 0) {
-          msg = `${b} does not go into ${a.slice(0, i)}, so use the first ${i + 1} digits: ${cur}. `;
-          for (let k = 0; k < i; k++) { struck[k] = true; hl.push([D, dcol(k)]); }
-        } else msg = '';
-        started = true;
-        struck[i] = true;
-        hl.push([D, dcol(i)]);
-        put(rows[Q], dcol(i), d);
-        msg += `${cur} ÷ ${b} = ${d}` + (d ? `, because ${b} × ${d} = ${d * Bn}` : '') + (r ? `, remainder ${r}` : ' exactly') + `. Write ${d} on top`;
-        if (i < n - 1) {
-          carry[i + 1] = r ? String(r) : '';
-          if (r) hl.push([D, dcol(i + 1)]);
-          msg += r ? ` and carry ${r} in front of the ${a[i + 1]}, which makes ${r}${a[i + 1]}.` : '. There is nothing to carry.';
-        } else msg += r ? `. No digits are left, so the remainder is ${r}.` : '. No digits are left, so there is no remainder.';
-        paint();
-        rows[Q].note = r && i === n - 1 ? `quotient, remainder ${r}` : 'quotient';
-        snap(msg, hl);
+
+      const top = lines[fs.length].s, F = fs.reduce((x, y) => x * y, 1n);
+      let rem = 0n, qline = fs.length;
+      if (last) {
+        snap(fs.length
+          ? `${top} and ${left} cannot both be divided by the same number any more, so divide ${top} by ${left}.`
+          : `${a} and ${b} cannot both be divided by the same number, so divide ${a} by ${b} directly.`, [...numCells(fs.length), ...denCells(fs.length)]);
+        rem = divideTop(fs.length, left);
+        qline = fs.length + 1;
       }
-      const quotient = q.replace(/^0+(?=\d)/, '');
-      snap(`The answer is ${quotient}` + (r ? ` remainder ${r}.` : ', with no remainder.'));
-      return { w, frames, cw: dw > 1 ? 2 : 1.4, result: `${a} ÷ ${b} = ${quotient} remainder ${r}` };
+      const quotient = lines[qline].s, R = rem * F;
+      rows[N[qline]].cls = 'text-indigo-700 font-bold';
+      rows[N[qline]].note = R ? `quotient, remainder ${R}` : 'quotient';
+      let end = !last ? `The divisor is now 1, so the top number ${quotient} is the answer.` : `The answer is ${quotient}` + (rem ? ` remainder ${rem}` : ' with no remainder') + '.';
+      if (rem && F > 1n) end += ` Because we cancelled ${fs.length > 1 ? `${fs.join(' × ')} = ${F}` : F}, the real remainder is ${rem} × ${F} = ${R}.`;
+      snap(end);
+      return { w, frames, cw: String(left).length > 1 || fs.some((f) => f > 9n) ? 2 : 1.4, result: `${a} ÷ ${b} = ${quotient} remainder ${R}` };
     }
 
     function draw(rows, w, arrows = [], cw = 1.4) {
@@ -465,8 +524,8 @@
       if (!a || !b) state[kind] = { error: 'Type whole numbers using digits 0-9 only.' };
       else if (kind === 'div' && b === '0') state[kind] = { error: 'You cannot divide by zero.' };
       else if (kind === 'sub' && BigInt(a) < BigInt(b)) state[kind] = { error: 'The minuend must be at least as big as the subtrahend, or the answer would be negative.' };
-      else if (kind === 'div' && divMode === 'short' && b.length > 2) state[kind] = { error: 'Short division works with divisors up to 2 digits. Use long division for bigger divisors.' };
-      else state[kind] = { ...{ add: addFrames, sub: subFrames, mul: mulFrames, div: divMode === 'short' ? shortFrames : divFrames }[kind](a, b), i: -1 };
+      else if (kind === 'div' && divMode === 'short' && (cancelPlan(a, b).d > 99n || cancelPlan(a, b).fs.some((f) => f > 99n))) state[kind] = { error: 'This divisor is too big to cancel down by hand. Use long division.' };
+      else state[kind] = { ...{ add: addFrames, sub: subFrames, mul: mulFrames, div: divMode === 'short' ? cancelFrames : divFrames }[kind](a, b), i: -1 };
       show(kind);
     }
 
