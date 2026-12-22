@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Quick Practice: Addition &amp; Subtraction</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&amp;family=JetBrains+Mono:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; color: #0f172a; background-color: #f8fafc; }
+    .mono { font-family: 'JetBrains Mono', monospace; }
+    .q { opacity: 0; transform: translateY(10px); transition: opacity 0.35s ease, transform 0.35s ease; }
+    .q.show { opacity: 1; transform: none; }
+    @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+    .shake { animation: shake 0.35s ease; }
+  </style>
+</head>
+<body class="antialiased pb-16">
+  <main class="mx-auto px-3 pt-3">
+    <section class="bg-white border border-slate-300 rounded-xl px-4 shadow-sm flex flex-col items-center justify-center" style="min-height:calc(100vh - 5rem)">
+      <div id="badge" class="h-6 text-center text-sm font-bold text-amber-600"></div>
+      <div id="problem" class="q mono font-bold text-slate-900" style="display:inline-grid;justify-items:end;line-height:1.05">
+        <div id="top"></div>
+        <div class="flex w-full justify-between" style="gap:0.3em"><span id="op"></span><span id="bot"></span></div>
+        <div class="w-full rounded-full bg-slate-800" style="height:0.06em;margin:0.12em 0 0.15em"></div>
+        <input id="answer" inputmode="numeric" autocomplete="off" maxlength="3" size="1"
+               style="font-size:1em;line-height:1.1"
+               class="w-full text-right px-2 mono font-bold border-4 border-slate-300 rounded-2xl focus:outline-none focus:border-indigo-600 transition-colors">
+      </div>
+      <div id="feedback" class="mt-4 min-h-7 text-center text-lg font-semibold"></div>
+    </section>
+
+    <details id="options" class="mt-3 mb-8 bg-white border border-slate-300 rounded-xl shadow-sm group">
+      <summary class="cursor-pointer select-none px-5 py-3 text-sm font-bold text-slate-700 flex items-center justify-between">
+        <span>Settings, levels and practice list</span>
+        <span id="summaryInfo" class="text-xs font-semibold text-slate-500"></span>
+      </summary>
+      <div class="px-5 pb-5">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div id="modes" class="flex gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200"></div>
+        <div id="stats" class="text-xs text-slate-600 mono"></div>
+      </div>
+      <div id="levels" class="flex flex-wrap gap-1.5 mt-4"></div>
+      <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+        <span id="levelName" class="font-semibold text-slate-800"></span>
+        <span id="progText"></span>
+      </div>
+      <div class="mt-1.5 h-2 rounded-full bg-slate-100 overflow-hidden"><div id="progBar" class="h-full bg-indigo-600 rounded-full transition-all duration-500" style="width:0%"></div></div>
+
+      <h2 class="mt-6 text-lg font-extrabold border-l-4 border-indigo-600 pl-3">Practice list</h2>
+      <p class="mt-1 text-xs text-slate-600">Questions missed or answered slowly. They come back until each one is answered quickly a few times.</p>
+      <div id="review" class="mt-3 flex flex-wrap gap-2"></div>
+
+      <div class="mt-6 pt-4 border-t border-slate-200 flex flex-wrap items-center gap-2">
+        <button onclick="exportReport()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-indigo-600 hover:bg-indigo-500 text-white">Export report</button>
+        <button onclick="importInput.click()" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-800 border border-slate-300">Import report</button>
+        <input id="importInput" type="file" accept=".json,.txt,application/json,text/plain" class="hidden">
+        <button onclick="resetAll()" class="ml-auto text-xs font-semibold text-slate-500 hover:text-red-700">Reset progress</button>
+      </div>
+      <p id="ioMsg" class="mt-2 text-xs text-slate-600"></p>
+      </div>
+    </details>
+  </main>
+
+  <script>
+    const ri = (lo, hi) => lo + Math.floor(Math.random() * (hi - lo + 1));
+    const pick = (gen, ok) => { for (;;) { const p = gen(); if (ok(...p)) return p; } };
+
+    /* How hard a single-digit combination tends to feel to work out mentally.
+       Easy (0): adding/subtracting 0 or 1, or a double (4+4), since these are
+       usually memorised as a single pattern rather than worked out.
+       Medium (1): a near-double (4+5) or a pair that makes exactly 10, since
+       these have their own simple trick but still take a moment to apply.
+       Hard (2): everything else, since there is no shortcut and the answer
+       has to be counted or recalled directly. */
+    function digitHardness(op, a, b) {
+      if (op === '+') {
+        if (a === 0 || b === 0 || a === 1 || b === 1) return 0;
+        if (a === b) return 0;
+        if (Math.abs(a - b) === 1) return 1;
+        if (a + b === 10) return 1;
+        return 2;
+      }
+      if (a === b || b === 0 || b === 1) return 0;
+      if (Math.abs(a - b) === 1) return 1;
+      if (a % 10 === 0 || a - b === 1) return 1;
+      return 2;
+    }
+
+    /* Harder two-digit facts are the ones whose ones-digit step is itself a
+       hard single-digit fact, or that need carrying/borrowing right at the edge. */
+    function twoDigitHardness(op, a, b) {
+      const ao = a % 10, bo = b % 10;
+      const base = digitHardness(op, ao, bo);
+      const edge = op === '+' ? (ao + bo === 9 || ao + bo === 10 ? 1 : 0) : (ao === bo ? 0 : ao < bo && bo - ao <= 2 ? 1 : 0);
+      return base + edge;
+    }
+
+    /* Draw several candidate pairs and weight the choice toward the harder
+       ones, instead of taking the first valid uniform-random draw. This keeps
+       some variety (easy facts still appear sometimes) while spending most
+       practice time on the combinations that are actually hard to recall. */
+    function pickWeighted(gen, ok, hardness, tries = 8) {
+      const cands = [];
+      for (let n = 0; n < tries; n++) {
+        const p = pick(gen, ok);
+        cands.push({ p, w: 1 + 3 * hardness(...p) });
+      }
+      let total = cands.reduce((s, c) => s + c.w, 0), r = Math.random() * total;
+      for (const c of cands) { r -= c.w; if (r <= 0) return c.p; }
+      return cands[cands.length - 1].p;
+    }
+
+    const LEVELS = [
+      { name: 'Within 5', slow: 4,
+        add: () => pickWeighted(() => [ri(0, 5), ri(0, 5)], (a, b) => a + b <= 5 && a + b > 0, (a, b) => digitHardness('+', a, b)),
+        sub: () => pickWeighted(() => [ri(1, 5), ri(0, 5)], (a, b) => b <= a, (a, b) => digitHardness('-', a, b)) },
+      { name: 'Within 10', slow: 4,
+        add: () => pickWeighted(() => [ri(0, 9), ri(0, 9)], (a, b) => a + b <= 10 && Math.max(a, b) >= 3, (a, b) => digitHardness('+', a, b)),
+        sub: () => pickWeighted(() => [ri(6, 10), ri(1, 9)], (a, b) => b <= a, (a, b) => digitHardness('-', a, b)) },
+      { name: 'Crossing 10', slow: 5,
+        add: () => pickWeighted(() => [ri(2, 9), ri(2, 9)], (a, b) => a + b >= 11, (a, b) => digitHardness('+', a, b)),
+        sub: () => pickWeighted(() => [ri(11, 18), ri(2, 9)], (a, b) => a - b <= 9, (a, b) => digitHardness('-', a, b)) },
+      { name: '2-digit and 1-digit, no carrying', slow: 6,
+        add: () => pickWeighted(() => [ri(10, 89), ri(1, 9)], (a, b) => (a % 10) + b <= 9, (a, b) => twoDigitHardness('+', a, b)),
+        sub: () => pickWeighted(() => [ri(10, 99), ri(1, 9)], (a, b) => a % 10 >= b, (a, b) => twoDigitHardness('-', a, b)) },
+      { name: '2-digit and 1-digit, with carrying', slow: 7,
+        add: () => pickWeighted(() => [ri(11, 89), ri(2, 9)], (a, b) => (a % 10) + b >= 10 && a + b <= 99, (a, b) => twoDigitHardness('+', a, b)),
+        sub: () => pickWeighted(() => [ri(11, 99), ri(2, 9)], (a, b) => a % 10 < b, (a, b) => twoDigitHardness('-', a, b)) },
+      { name: 'Adding and taking away tens', slow: 6,
+        add: () => pick(() => [ri(10, 89), 10 * ri(1, 8)], (a, b) => a + b <= 99),
+        sub: () => pick(() => [ri(20, 99), 10 * ri(1, 8)], (a, b) => b < a) },
+      { name: '2-digit and 2-digit, no carrying', slow: 8,
+        add: () => pickWeighted(() => [ri(10, 89), ri(10, 89)], (a, b) => (a % 10) + (b % 10) <= 9 && a + b <= 99, (a, b) => twoDigitHardness('+', a, b)),
+        sub: () => pickWeighted(() => [ri(20, 99), ri(10, 89)], (a, b) => a % 10 >= b % 10 && b < a, (a, b) => twoDigitHardness('-', a, b)) },
+      { name: '2-digit and 2-digit, with carrying', slow: 10,
+        add: () => pickWeighted(() => [ri(10, 89), ri(10, 89)], (a, b) => (a % 10) + (b % 10) >= 10 && a + b <= 99, (a, b) => twoDigitHardness('+', a, b)),
+        sub: () => pickWeighted(() => [ri(20, 99), ri(10, 89)], (a, b) => a % 10 < b % 10 && b < a, (a, b) => twoDigitHardness('-', a, b)) },
+    ];
+    const NEED = 10, TRIES = 3, LOG_MAX = 300, FORMAT = 'mental-math-progress';
+    const MODES = { mix: 'Mixed', add: 'Addition', sub: 'Subtraction' };
+    const KEY = 'mentalMath.v1';
+    const $ = (id) => document.getElementById(id);
+    const sym = (op) => (op === '+' ? '+' : '−');
+    const fact = (q) => `${q.a} ${sym(q.op)} ${q.b}`;
+    const factKey = (a, op, b) => `${a}${op}${b}`;
+    const area = (op, lv) => `${op === '+' ? 'Addition' : 'Subtraction'}: ${LEVELS[lv].name}`;
+
+    const fresh = () => ({ mode: 'mix', level: { mix: 0, add: 0, sub: 0 }, prog: { mix: 0, add: 0, sub: 0 }, review: {}, facts: {}, log: [], qnum: 0 });
+
+    /* Accept only well-formed data, from localStorage or from an imported file. */
+    const int = (v, lo, hi) => (Number.isInteger(v) && v >= lo && v <= hi ? v : null);
+    function cleanFact(x) {
+      if (!x || typeof x !== 'object') return null;
+      const op = x.op === '−' ? '-' : x.op, a = int(x.a, 0, 99), b = int(x.b, 0, 99), lv = int(x.lv ?? x.level - 1, 0, LEVELS.length - 1);
+      if ((op !== '+' && op !== '-') || a === null || b === null || lv === null) return null;
+      if (op === '-' ? b > a : a + b > 198) return null;
+      return { a, b, op, lv };
+    }
+    function sanitize(raw) {
+      const s = fresh();
+      if (!raw || typeof raw !== 'object') return s;
+      const src = raw.format === FORMAT ? raw.state || {} : raw;
+      if (MODES[src.mode]) s.mode = src.mode;
+      for (const m of Object.keys(MODES)) {
+        const l = int(src.level && src.level[m], 0, LEVELS.length - 1), p = int(src.prog && src.prog[m], 0, NEED);
+        if (l !== null) s.level[m] = l;
+        if (p !== null) s.prog[m] = p;
+      }
+      for (const x of Object.values(src.review || {}).slice(0, 500)) {
+        const f = cleanFact(x);
+        if (f) s.review[factKey(f.a, f.op, f.b)] = { ...f, need: int(x.need, 1, 6) ?? 3, misses: int(x.misses, 0, 1e6) ?? 0, dueAt: int(x.dueAt, 0, 1e9) ?? 0 };
+      }
+      for (const x of Object.values(src.facts || {}).slice(0, 10000)) {
+        const f = cleanFact(x);
+        if (!f) continue;
+        const n = (k) => int(x[k], 0, 1e6) ?? 0;
+        const time = typeof x.time === 'number' && x.time >= 0 && x.time < 1e7 ? x.time : 0;
+        s.facts[factKey(f.a, f.op, f.b)] = { ...f, asked: n('asked'), firstTry: n('firstTry'), wrong: n('wrong'), slow: n('slow'), solved: n('solved'), time };
+      }
+      for (const x of (Array.isArray(src.log) ? src.log : []).slice(-LOG_MAX)) {
+        const f = cleanFact(x);
+        if (!f) continue;
+        const given = Array.isArray(x.given) ? x.given.filter((g) => int(g, 0, 999) !== null).slice(0, TRIES) : [];
+        const seconds = typeof x.seconds === 'number' && x.seconds >= 0 && x.seconds < 1e5 ? Math.round(x.seconds * 10) / 10 : null;
+        const at = typeof x.at === 'string' && !isNaN(Date.parse(x.at)) ? new Date(x.at).toISOString() : null;
+        s.log.push({ ...f, given, result: ['right', 'slow', 'wrong', 'shown'].includes(x.result) ? x.result : 'right', seconds, at });
+      }
+      return s;
+    }
+
+    let S;
+    try { S = sanitize(JSON.parse(localStorage.getItem(KEY))); } catch { S = fresh(); }
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch {} };
+    /* Every fact on the practice list must come up again within a bounded
+       number of questions, soon after it was missed. How soon depends on how
+       badly it is known: a fact missed many times comes back sooner and more
+       often than one that only slipped once. This runs once at load, in case
+       a fact was imported or left over from a previous session with no
+       schedule yet. */
+    for (const r of Object.values(S.review)) if (!r.dueAt) r.dueAt = S.qnum;
+    const session = { right: 0, total: 0, streak: 0 };
+    let cur = null, recent = [], timer = null;
+
+    function makeQuestion(op, lv, a, b, fromReview) {
+      return { op, a, b, lv, ans: op === '+' ? a + b : a - b, key: factKey(a, op, b), fromReview, tries: 0, given: [], start: performance.now(), done: false };
+    }
+
+    function nextQuestion() {
+      clearTimeout(timer);
+      S.qnum++;
+      const wanted = (op) => S.mode === 'mix' || (S.mode === 'add') === (op === '+');
+      /* A fact is "due" once its scheduled question-number has passed. Among
+         due facts, the ones missed most often go first, so the worst gaps get
+         closed first instead of waiting behind easier misses. */
+      const due = Object.entries(S.review)
+        .filter(([k, r]) => wanted(r.op) && r.dueAt <= S.qnum && !recent.includes(k))
+        .sort((x, y) => y[1].misses - x[1].misses);
+      if (due.length) {
+        const [, r] = due[0];
+        cur = makeQuestion(r.op, r.lv, r.a, r.b, true);
+      } else {
+        const lv = S.level[S.mode];
+        for (let n = 0; n < 30; n++) {
+          const op = S.mode === 'mix' ? (Math.random() < 0.5 ? '+' : '-') : S.mode === 'add' ? '+' : '-';
+          const [a, b] = LEVELS[lv][op === '+' ? 'add' : 'sub']();
+          cur = makeQuestion(op, lv, a, b, false);
+          if (!recent.includes(cur.key)) break;
+        }
+      }
+      recent = [cur.key, ...recent].slice(0, Math.min(4, Object.keys(S.review).length || 4));
+      const p = $('problem'), box = $('answer');
+      p.classList.remove('show');
+      $('top').textContent = cur.a;
+      $('op').textContent = sym(cur.op);
+      $('bot').textContent = cur.b;
+      const digits = Math.max(String(cur.a).length, String(cur.b).length, String(cur.ans).length);
+      cur.digits = digits;
+      fit();
+      p.style.width = `calc(${digits + 1.5}ch + 1.25rem)`;
+      $('badge').textContent = cur.fromReview ? 'From your practice list' : '';
+      $('feedback').textContent = '';
+      box.value = '';
+      box.disabled = false;
+      paintBox('border-slate-300 focus:border-indigo-600');
+      box.focus();
+      requestAnimationFrame(() => requestAnimationFrame(() => p.classList.add('show')));
+      cur.start = performance.now();
+    }
+
+    /* How soon a missed fact must come back: a fact missed many times is
+       scheduled sooner (as little as 2 questions away) than one missed once
+       (up to 6 questions away), so persistent trouble spots surface fast. */
+    function addReview(q, missedNow) {
+      const r = S.review[q.key] || { a: q.a, b: q.b, op: q.op, lv: q.lv, need: 0, misses: 0, dueAt: 0 };
+      if (missedNow) r.misses++;
+      r.need = Math.min(6, 2 + r.misses);
+      const gap = Math.max(2, 6 - r.misses);
+      r.dueAt = S.qnum + gap;
+      S.review[q.key] = r;
+    }
+
+    function record(q, result, seconds) {
+      const f = S.facts[q.key] || { a: q.a, b: q.b, op: q.op, lv: q.lv, asked: 0, firstTry: 0, wrong: 0, slow: 0, solved: 0, time: 0 };
+      f.asked++;
+      if (q.tries === 0 && result !== 'shown') f.firstTry++;
+      if (q.tries > 0) f.wrong++;
+      if (result === 'slow') f.slow++;
+      if (seconds !== null) { f.solved++; f.time += seconds; }
+      S.facts[q.key] = f;
+      S.log.push({ a: q.a, b: q.b, op: q.op, lv: q.lv, given: q.given, result, seconds: seconds === null ? null : Math.round(seconds * 10) / 10, at: new Date().toISOString() });
+      if (S.log.length > LOG_MAX) S.log.splice(0, S.log.length - LOG_MAX);
+    }
+
+    function feedback(text, cls) { const f = $('feedback'); f.textContent = text; f.className = `mt-4 min-h-7 text-center text-lg font-semibold ${cls}`; }
+    function paintBox(cls) { $('answer').className = `w-full text-right px-2 mono font-bold border-4 rounded-2xl focus:outline-none transition-colors ${cls}`; }
+    function fit() {
+      if (!cur) return;
+      const byHeight = (window.innerHeight - 190) / 3.6, byWidth = (Math.min(window.innerWidth, 1400) - 80) / ((cur.digits + 1.5) * 0.6 + 0.4);
+      $('problem').style.fontSize = `${Math.max(48, Math.min(byHeight, byWidth))}px`;
+    }
+    window.addEventListener('resize', fit);
+
+    function submit() {
+      if (!cur) return;
+      if (cur.done) { if (cur.revealed) nextQuestion(); return; }
+      const box = $('answer'), v = box.value.trim();
+      if (v === '') return;
+      if (+v === cur.ans) return right();
+      cur.tries++;
+      cur.given.push(+v);
+      paintBox('border-red-500 text-red-700 bg-red-50');
+      box.classList.remove('shake'); void box.offsetWidth; box.classList.add('shake');
+      box.value = '';
+      setTimeout(() => { if (!cur.done) paintBox('border-slate-300 focus:border-indigo-600'); }, 450);
+      if (cur.tries < TRIES) {
+        const left = TRIES - cur.tries;
+        feedback(`Not quite. Try again (${left} ${left === 1 ? 'try' : 'tries'} left).`, 'text-red-700');
+      } else {
+        addReview(cur, true);
+        session.total++; session.streak = 0;
+        cur.done = cur.revealed = true;
+        record(cur, 'shown', null);
+        box.value = cur.ans;
+        box.disabled = true;
+        setTimeout(() => paintBox('border-emerald-500 text-emerald-700 bg-emerald-50'), 460);
+        feedback(`The answer is ${cur.ans}. It is on your practice list now. Press Enter to go on.`, 'text-slate-700');
+        timer = setTimeout(nextQuestion, 4000);
+      }
+      save(); render();
+    }
+
+    function right() {
+      const t = (performance.now() - cur.start) / 1000, first = cur.tries === 0, slow = t > LEVELS[cur.lv].slow;
+      cur.done = true;
+      session.total++;
+      if (first) { session.right++; session.streak++; } else session.streak = 0;
+      record(cur, cur.tries ? 'wrong' : slow ? 'slow' : 'right', t);
+      let msg = `Correct! ${t.toFixed(1)} s.`;
+      if (slow) { addReview(cur, true); msg += ' A bit slow, so it goes on your practice list.'; }
+      if (cur.fromReview && S.review[cur.key] && first && !slow) {
+        const r = S.review[cur.key];
+        if (--r.need <= 0) { delete S.review[cur.key]; msg += ' Taken off your practice list.'; }
+        else { r.dueAt = S.qnum + 2 + r.need; msg += ` ${r.need} more quick, correct ${r.need === 1 ? 'answer' : 'answers'} to clear it.`; }
+      }
+      paintBox('border-emerald-500 text-emerald-700 bg-emerald-50');
+      $('answer').disabled = true;
+      feedback(msg, 'text-emerald-700');
+      let delay = slow ? 1800 : 900;
+      if (!cur.fromReview && first && !slow && cur.lv === S.level[S.mode]) {
+        S.prog[S.mode] = Math.min(NEED, S.prog[S.mode] + 1);
+        if (S.prog[S.mode] >= NEED && S.level[S.mode] < LEVELS.length - 1) {
+          S.level[S.mode]++; S.prog[S.mode] = 0;
+          feedback(`Correct! Level up! Now: ${LEVELS[S.level[S.mode]].name}.`, 'text-indigo-700');
+          delay = 2000;
+        } else if (S.prog[S.mode] >= NEED) {
+          feedback('Correct! You have finished every level. Keep practising!', 'text-indigo-700');
+        }
+      }
+      save(); render();
+      timer = setTimeout(nextQuestion, delay);
+    }
+
+    function render() {
+      $('modes').innerHTML = Object.entries(MODES).map(([m, label]) =>
+        `<button onclick="setMode('${m}')" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition ${S.mode === m ? 'bg-white text-indigo-700 shadow-sm' : 'text-slate-600 hover:text-slate-900'}">${label}</button>`).join('');
+      const lv = S.level[S.mode];
+      $('levels').innerHTML = LEVELS.map((L, i) =>
+        `<button onclick="setLevel(${i})" title="${L.name}" class="w-9 h-9 rounded-lg text-sm font-bold border transition ${i === lv ? 'bg-indigo-600 text-white border-indigo-600' : i < lv ? 'bg-indigo-50 text-indigo-700 border-indigo-200' : 'bg-white text-slate-500 border-slate-300 hover:border-indigo-400'}">${i + 1}</button>`).join('');
+      $('levelName').textContent = `Level ${lv + 1}: ${LEVELS[lv].name}`;
+      $('progText').textContent = `${S.prog[S.mode]} / ${NEED} quick correct answers to level up`;
+      $('progBar').style.width = `${(S.prog[S.mode] / NEED) * 100}%`;
+      $('stats').textContent = `First try: ${session.right} of ${session.total}  ·  Streak: ${session.streak}`;
+      const nr = Object.keys(S.review).length;
+      $('summaryInfo').textContent = `Level ${lv + 1}  ·  ${S.prog[S.mode]}/${NEED}  ·  ${nr} to practise`;
+      const items = Object.values(S.review);
+      $('review').innerHTML = items.length
+        ? items.map((r) => `<span class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-amber-200 bg-amber-50 text-sm mono font-semibold text-slate-800">${fact(r)}<span class="flex gap-0.5">${'<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>'.repeat(r.need)}</span></span>`).join('')
+        : '<span class="text-xs text-slate-400">Nothing yet. Great work!</span>';
+    }
+
+    function buildReport() {
+      const facts = Object.values(S.facts), pct = (x, y) => (y ? Math.round((100 * x) / y) : 0);
+      const avg = (f) => (f.solved ? Math.round((f.time / f.solved) * 10) / 10 : null);
+      const areas = {};
+      for (const f of facts) {
+        const k = area(f.op, f.lv), A = (areas[k] = areas[k] || { area: k, lv: f.lv, asked: 0, firstTryRight: 0, hadWrongAnswer: 0, slow: 0, solved: 0, time: 0 });
+        A.asked += f.asked; A.firstTryRight += f.firstTry; A.hadWrongAnswer += f.wrong; A.slow += f.slow; A.solved += f.solved; A.time += f.time;
+      }
+      const areaList = Object.values(areas).map((A) => ({ area: A.area, asked: A.asked, firstTryRight: A.firstTryRight, firstTryPercent: pct(A.firstTryRight, A.asked), hadWrongAnswer: A.hadWrongAnswer, slow: A.slow, averageSeconds: A.solved ? Math.round((A.time / A.solved) * 10) / 10 : null, _slowLimit: LEVELS[A.lv].slow }))
+        .sort((x, y) => x.firstTryPercent - y.firstTryPercent || y.slow - x.slow);
+      const hardest = facts.map((f) => ({ fact: fact(f), answer: f.op === '+' ? f.a + f.b : f.a - f.b, area: area(f.op, f.lv), asked: f.asked, firstTryRight: f.firstTry, hadWrongAnswer: f.wrong, slow: f.slow, averageSeconds: avg(f), score: f.wrong * 2 + f.slow + (f.asked - f.firstTry) }))
+        .filter((f) => f.score > 0).sort((x, y) => y.score - x.score).slice(0, 15).map(({ score, ...f }) => f);
+      const asked = facts.reduce((x, f) => x + f.asked, 0), first = facts.reduce((x, f) => x + f.firstTry, 0);
+      const weak = areaList.filter((A) => A.asked >= 3 && (A.firstTryPercent < 90 || (A.averageSeconds ?? 0) > A._slowLimit * 0.75)).slice(0, 3);
+      const summary = [
+        asked ? `Answered ${asked} questions in total. ${first} (${pct(first, asked)}%) were right on the first try.` : 'No questions answered yet.',
+        ...Object.keys(MODES).map((m) => `${MODES[m]}: level ${S.level[m] + 1} (${LEVELS[S.level[m]].name}), ${S.prog[m]} of ${NEED} towards the next level.`),
+        weak.length ? 'Areas that need the most practice:' : asked ? 'No weak areas yet.' : '',
+        ...weak.map((A) => `- ${A.area}: ${A.firstTryRight} of ${A.asked} right on the first try, ${A.slow} slow` + (A.averageSeconds !== null ? `, ${A.averageSeconds} s on average.` : '.')),
+        hardest.length ? `Hardest facts: ${hardest.slice(0, 8).map((f) => f.fact).join(', ')}.` : '',
+        Object.keys(S.review).length ? `On the practice list now: ${Object.values(S.review).map(fact).join(', ')}.` : 'The practice list is empty.',
+      ].filter(Boolean);
+      return {
+        format: FORMAT, version: 1, exportedAt: new Date().toISOString(), summary,
+        areas: areaList.map(({ _slowLimit, ...A }) => A),
+        hardestFacts: hardest,
+        practiceList: Object.values(S.review).map((r) => ({ fact: fact(r), a: r.a, op: r.op, b: r.b, level: r.lv + 1, need: r.need, misses: r.misses })),
+        recentAnswers: S.log.slice(-50).map((x) => ({ fact: fact(x), answer: x.op === '+' ? x.a + x.b : x.a - x.b, given: x.given, result: x.result, seconds: x.seconds, at: x.at })),
+        state: { mode: S.mode, level: S.level, prog: S.prog, review: S.review, facts: S.facts, log: S.log },
+      };
+    }
+
+    function exportReport() {
+      const blob = new Blob([JSON.stringify(buildReport(), null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `math-practice-report-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(a.href);
+      $('ioMsg').textContent = 'Report downloaded. Import it later to carry on from the same place.';
+      $('answer').focus();
+    }
+
+    $('options').addEventListener('toggle', () => { if (!$('options').open) $('answer').focus(); });
+    $('importInput').addEventListener('change', async (e) => {
+      const file = e.target.files[0];
+      e.target.value = '';
+      if (!file) return;
+      try {
+        if (file.size > 5e6) throw new Error('too big');
+        const raw = JSON.parse(await file.text());
+        if (!raw || raw.format !== FORMAT || !raw.state) throw new Error('format');
+        const next = sanitize(raw);
+        const n = Object.keys(next.review).length;
+        if (Object.keys(S.facts).length && !confirm('Replace the current levels, history and practice list with the ones in this file?')) return;
+        S = next;
+        for (const r of Object.values(S.review)) r.dueAt = S.qnum;
+        save(); render(); nextQuestion();
+        $('ioMsg').textContent = `Imported. ${n} practice ${n === 1 ? 'question comes' : 'questions come'} first, then new questions.`;
+      } catch {
+        $('ioMsg').textContent = 'That file could not be read. Choose a report exported from this page.';
+      }
+      $('answer').focus();
+    });
+
+    function setMode(m) { S.mode = m; save(); render(); nextQuestion(); }
+    function setLevel(i) { S.level[S.mode] = i; S.prog[S.mode] = 0; save(); render(); nextQuestion(); }
+    function resetAll() {
+      if (!confirm('Clear the levels, history and practice list?')) return;
+      S = fresh(); save(); render(); nextQuestion();
+    }
+
+    $('answer').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, ''); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); submit(); } });
+    document.addEventListener('click', (e) => { if (!e.target.closest('button, input[type=file], summary')) $('answer').focus(); });
+    render();
+    nextQuestion();
+  </script>
+</body>
+</html>
